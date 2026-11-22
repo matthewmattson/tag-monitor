@@ -287,3 +287,7 @@ SITE_CONFIG=sites/bananabagel.json npm run monitor
 | [`browser-profiles.json`](browser-profiles.json) | The browser and device profiles a config can choose from |
 | [`site-config.ts`](site-config.ts) | Loads and validates the site config |
 | [`.github/workflows/`](.github/workflows) | The schedule, the reusable workflow, and the demo |
+
+## License
+
+[MIT](LICENSE). Use it, change it, and run it against your own sites.

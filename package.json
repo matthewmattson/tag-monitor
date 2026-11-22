@@ -2,6 +2,7 @@
   "name": "tag-monitor",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Scheduled Playwright checks that catch missing or misfiring analytics tags",
   "scripts": {
     "monitor": "playwright test",
