@@ -9,6 +9,14 @@ on:
     #   "0 14 1 * *"   the 1st of every month at 14:00 UTC
     - cron: "0 14 * * 1"
 
+  # Runs the checks whenever the monitor itself changes. Documentation-only
+  # changes are skipped.
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - LICENSE
+
   # Adds a "Run workflow" button in the Actions tab for on-demand runs.
   workflow_dispatch:
 

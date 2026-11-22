@@ -19,6 +19,13 @@ on:
         description: Path to the site config, relative to the calling repository's root.
         type: string
         required: true
+      config-source:
+        description: >-
+          Where the config file lives. "caller" (default) reads it from the
+          calling repository. "tool" reads it from tag-monitor itself, for a
+          site whose config is kept in tag-monitor's sites/ folder.
+        type: string
+        default: caller
       open-issue:
         description: Open a GitHub issue in the calling repository when checks fail.
         type: boolean
@@ -66,6 +73,7 @@ jobs:
       options: --user 1001
     steps:
       - name: Check out the repository that holds the site config
+        if: ${{ inputs.config-source != 'tool' }}
         uses: actions/checkout@v7
         with:
           path: site
@@ -85,7 +93,10 @@ jobs:
         working-directory: tool
         env:
           CONFIG_PATH: ${{ inputs.config }}
-        run: SITE_CONFIG="$GITHUB_WORKSPACE/site/$CONFIG_PATH" npx playwright test
+          CONFIG_SOURCE: ${{ inputs.config-source }}
+        run: |
+          if [ "$CONFIG_SOURCE" = "tool" ]; then folder=tool; else folder=site; fi
+          SITE_CONFIG="$GITHUB_WORKSPACE/$folder/$CONFIG_PATH" npx playwright test
 
       - name: Upload full report
         if: ${{ !cancelled() }}

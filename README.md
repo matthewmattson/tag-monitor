@@ -152,6 +152,7 @@ jobs:
 | Input | Default | What it does |
 | --- | --- | --- |
 | `config` | (required) | Path to the site config in your repository |
+| `config-source` | `caller` | Where the config is read from. `caller` is your repository. `tool` reads a file kept in tag-monitor's own `sites/` folder |
 | `open-issue` | `true` | Open an issue in your repository when checks fail |
 | `tool-ref` | `main` | Branch, tag or commit of tag-monitor to run |
 
@@ -159,7 +160,7 @@ Issues are opened in your repository, and you pick up improvements to the checks
 
 ## How it runs
 
-The schedule and triggers are set in the `on:` block at the top of [`.github/workflows/tag-monitor.yml`](.github/workflows/tag-monitor.yml), or of your own workflow file if you call this one from another repository. As shipped, it runs **every Monday at 14:00 UTC** and on demand.
+The schedule and triggers are set in the `on:` block at the top of [`.github/workflows/tag-monitor.yml`](.github/workflows/tag-monitor.yml), or of your own workflow file if you call this one from another repository. As shipped, it runs **every Monday at 14:00 UTC**, **on every push**, and on demand.
 
 ### On a schedule
 
@@ -177,18 +178,37 @@ GitHub can start scheduled runs a few minutes late, and it pauses schedules in r
 
 ### On every push
 
-Add a `push` trigger to run the checks whenever code lands on `main`. This is most useful when the monitor lives in the same repository as the site, so a deploy that breaks a tag is caught right away.
+A `push` trigger runs the checks whenever code lands on `main`. It matters most in the repository that holds the site, so a change that breaks a tag is caught as it goes out and not at the next scheduled run.
+
+In your site's repository, give the deploy time to finish before the checks start:
 
 ```yaml
+name: Tag monitor
+
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "0 14 * * 1"
   workflow_dispatch:
+
+jobs:
+  wait-for-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 90
+
+  tags:
+    needs: wait-for-deploy
+    permissions:
+      contents: read
+      issues: write
+    uses: matthewmattson/tag-monitor/.github/workflows/monitor.yml@main
+    with:
+      config: tag-monitor.json
 ```
 
-If the site takes time to deploy after a push, the checks may run against the previous version. Trigger the workflow from your deploy step instead, or keep the schedule as a backstop.
+The monitor checks the deployed site, so this catches a broken tag right after it is released. To catch it before release, point a config at a staging site and run the checks there first. If your host can trigger a workflow when a deploy finishes, use that instead of the fixed wait.
+
+This repository also runs on its own pushes, so a change to the checks is tested against a real site straight away. Documentation-only changes are skipped.
 
 ### On demand
 
